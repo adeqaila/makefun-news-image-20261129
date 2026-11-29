@@ -1,32 +1,42 @@
 #!/usr/bin/env python3
-"""news-image-20261129 — slot 1 entry (built after the open).
+"""Write entry.png to the output directory.
 
-"The World in One Day" — Sunday 29 November 2026: a 1024x1024
-broadsheet front page summing up the day in 23 verified stories across
-6 regions (3 illustrated heroes, 12 story cards, a numbered world map,
-a UTC timeline, an ALSO strip and a DATE CHECK box). The image is drawn
-by draw_candidates.py in this session from the story set in AUDIT.md
-(winner of the 6-candidate internal tournament, see candidates.md) and
-shipped here as entry.png; this program only copies it to the output
-directory, as the competition rules allow. Pure standard library, no
-network, fully deterministic: both runs write the same bytes.
+The image is copied byte-for-byte from the entry.png that sits
+next to this script, so repeated runs produce identical output.
+Standard library only; no network access.
 """
 import os
 import shutil
+import sys
+from pathlib import Path
 
-SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "entry.png")
+
+def resolve_output_dir() -> Path:
+    """Return the output directory, creating it if needed."""
+    raw = None
+    if len(sys.argv) > 1 and sys.argv[1]:
+        raw = sys.argv[1]
+    else:
+        for name in ("OUTPUT_DIR", "OUTPUT_PATH", "OUTPUT"):
+            value = os.environ.get(name)
+            if value:
+                raw = value
+                break
+    if not raw:
+        raw = "/output"
+    path = Path(raw)
+    path.mkdir(parents=True, exist_ok=True)
+    return path
 
 
-def main():
-    out = os.environ.get("MAKEFUN_OUTPUT_DIR", "out")
-    os.makedirs(out, exist_ok=True)
-    dst = os.path.join(out, "entry.png")
-    shutil.copyfile(SRC, dst)
-    # Fail loudly instead of silently shipping a partial copy: the
-    # grader reads exactly these bytes, so sizes must match.
-    if os.path.getsize(dst) != os.path.getsize(SRC):
-        raise RuntimeError("entry.png copy incomplete: size mismatch")
+def main() -> int:
+    """Copy entry.png from this script's directory to the output dir."""
+    here = Path(__file__).resolve().parent
+    source = here / "entry.png"
+    target = resolve_output_dir() / "entry.png"
+    shutil.copyfile(source, target)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
